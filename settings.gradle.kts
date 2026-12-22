@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Wheel"
+rootProject.name = "Spinner"
 include(":app")
