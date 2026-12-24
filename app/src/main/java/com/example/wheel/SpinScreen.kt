@@ -8,20 +8,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -57,51 +60,81 @@ fun SpinScreen(
     val scope = rememberCoroutineScope()
     var spinning by remember(wheel) { mutableStateOf(false) }
     var result by remember(wheel) { mutableStateOf<Item?>(null) }
+    var multi by remember(wheel) { mutableStateOf<List<Item>?>(null) }
     var showHistory by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val bgColor = BackgroundColors[wheel.bgColor % BackgroundColors.size]
 
-    // A Vissza gomb a nyertes képernyőt zárja be
+    // A Vissza gomb a nyertes, az x10 lista és az előzmények oldalt zárja be
     BackHandler(enabled = result != null) { result = null }
-    // ... az előzmények oldalról pedig visszalép a kerékhez
+    BackHandler(enabled = multi != null) { multi = null }
     BackHandler(enabled = showHistory) { showHistory = false }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // multiple = false: egy pörgetés, true: 10 pörgetés egyszerre (ugyanaz az elem többször is kijöhet)
+    fun startSpin(multiple: Boolean) {
+        scope.launch {
+            spinning = true
+            result = null
+            val n = wheel.items.size
+            val sweep = 360f / n
+            val turns = if (wheel.spinSeconds == 1) Random.nextInt(2, 4) else Random.nextInt(4, 8)
+            // x10: tíz egymástól független sorsolás, a kerék az elsőn áll meg
+            val picks = if (multiple) List(10) { Random.nextInt(n) } else emptyList()
+            val extra = if (picks.isNotEmpty()) {
+                val a = picks.first() * sweep + sweep * (0.15f + Random.nextFloat() * 0.7f)
+                (((-a - rotation.value) % 360f) + 360f) % 360f
+            } else {
+                Random.nextFloat() * 360f
+            }
+            rotation.animateTo(
+                rotation.value + 360f * turns + extra,
+                tween(wheel.spinSeconds * 1000, easing = FastOutSlowInEasing)
+            )
+            if (multiple) {
+                val picked = picks.map { wheel.items[it] }
+                history.addAll(picked)
+                multi = picked
+            } else {
+                // A mutató alatti szelet kiszámítása
+                val angle = ((-rotation.value % 360f) + 360f) % 360f
+                val picked = wheel.items[(angle / sweep).toInt().coerceIn(0, n - 1)]
+                result = picked
+                history.add(picked)
+            }
+            spinning = false
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(bgColor)) {
         Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack, enabled = !spinning) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextColor)
                     }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    // A kerék neve a kerék fölött
                     Text(
                         text = wheel.name,
                         color = TextColor,
-                        fontSize = 24.sp,
+                        fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                     )
-                    YellowCircleButton(enabled = !spinning, onClick = onEdit) { tint ->
-                    Icon(
-                        Icons.Filled.Edit,
-                        contentDescription = "Edit wheel",
-                        tint = tint,
-                        modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    YellowCircleButton(enabled = !spinning, onClick = { showHistory = true }) { tint ->
-                        HistoryIcon(tint = tint)
-                    }
-                }
-
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
@@ -111,29 +144,61 @@ fun SpinScreen(
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                             rotation = rotation.value,
                             mystery = wheel.mystery,
-                            hub = false
+                            hub = false,
+                            springPointer = spinning,
+                            edgeMargin = 6.dp
                         )
                         PlayButton(
                             enabled = !spinning,
                             spin = true,
+                            ringColor = bgColor,
+                            onClick = { startSpin(false) }
+                        )
+                    }
+                }
+            }
+
+            if (!spinning) {
+                // x10: tíz különböző elem egyszerre
+                FloatingActionButton(
+                    onClick = { startSpin(true) },
+                    shape = CircleShape,
+                    containerColor = Accent,
+                    contentColor = Bg,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(24.dp)
+                ) {
+                    Text("x10", fontWeight = FontWeight.Bold)
+                }
+
+                // Három vonalas menü: szerkesztés, előzmények
+                Box(modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)) {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        MenuIcon(tint = TextColor, iconSize = 34.dp)
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                        containerColor = CardColor
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Edit", color = TextColor) },
+                            leadingIcon = {
+                                Icon(Icons.Filled.Edit, contentDescription = null, tint = TextColor)
+                            },
                             onClick = {
-                                scope.launch {
-                                    spinning = true
-                                    result = null
-                                    val turns = if (wheel.spinSeconds == 1) Random.nextInt(2, 4) else Random.nextInt(4, 8)
-                                    val target = rotation.value + 360f * turns + Random.nextFloat() * 360f
-                                    rotation.animateTo(
-                                        target,
-                                        tween(wheel.spinSeconds * 1000, easing = FastOutSlowInEasing)
-                                    )
-                                    // A mutató alatti szelet kiszámítása
-                                    val sweep = 360f / wheel.items.size
-                                    val angle = ((-rotation.value % 360f) + 360f) % 360f
-                                    val picked = wheel.items[(angle / sweep).toInt().coerceIn(0, wheel.items.size - 1)]
-                                    result = picked
-                                    history.add(picked)
-                                    spinning = false
-                                }
+                                menuOpen = false
+                                onEdit()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("History", color = TextColor) },
+                            leadingIcon = { HistoryIcon(tint = TextColor) },
+                            onClick = {
+                                menuOpen = false
+                                showHistory = true
                             }
                         )
                     }
@@ -144,6 +209,16 @@ fun SpinScreen(
         // Nyertes: teljes képernyő, koppintásra bezárul
         result?.let { winner ->
             WinnerScreen(winner = winner, onDismiss = { result = null })
+        }
+
+        // x10 eredmények: a tíz kisorsolt elem sorszámozva
+        multi?.let { picked ->
+            HistoryScreen(
+                wheelName = wheel.name,
+                history = picked,
+                onBack = { multi = null },
+                title = "x10 results"
+            )
         }
 
         // Előzmények: külön oldal a kerék fölött

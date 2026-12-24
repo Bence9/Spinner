@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -154,17 +153,19 @@ fun AddItemScreen(
             SectionLabel("IMAGE (OPTIONAL)")
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
+                Button(
                     onClick = {
                         picker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.weight(1f).height(56.dp)
                 ) {
                     Text(
                         if (image == null) "Choose image" else "Change image",
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 if (image != null) {

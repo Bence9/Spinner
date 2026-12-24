@@ -12,10 +12,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.withClip
@@ -29,7 +32,9 @@ import kotlinx.coroutines.withContext
 // Kerék rajzolása. rotation: elforgatás fokban (a pörgetéshez),
 // mini = true: kicsi változat a listához, felirat és mutató nélkül,
 // mystery = true: fekete szeletek ? felirattal,
-// hub = false: nincs rajzolt középpont (oda kerül a play gomb)
+// hub = false: nincs rajzolt középpont (oda kerül a play gomb),
+// springPointer = true: a mutató meglódul, amikor egy szeletelválasztó vonal elhalad alatta,
+// edgeMargin: a kerék és a rajzterület széle közti hely (kisebb = nagyobb kerék)
 @Composable
 fun WheelPreview(
     items: List<Item>,
@@ -37,7 +42,9 @@ fun WheelPreview(
     mini: Boolean = false,
     rotation: Float = 0f,
     mystery: Boolean = false,
-    hub: Boolean = true
+    hub: Boolean = true,
+    springPointer: Boolean = false,
+    edgeMargin: Dp = 16.dp
 ) {
     val context = LocalContext.current
     // A kerék képeinek betöltése a háttérben
@@ -51,11 +58,11 @@ fun WheelPreview(
 
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2, size.height / 2)
-        val radius = size.minDimension / 2 - (if (mini) 2.dp else 16.dp).toPx()
+        val radius = size.minDimension / 2 - (if (mini) 2.dp else edgeMargin).toPx()
         val n = items.size
         val sweep = 360f / n
+        // A szeletek közti vonal (mystery módban kicsit világosabb); sok elemnél vékonyabb
         val separator = if (mystery) Color(0xFF2C2C2C) else Bg
-        // Sok elemnél vékonyabb elválasztó vonal
         val lineWidth = (if (mini) 1.5.dp else 3.dp).toPx() * (if (n > 30) 0.4f else 1f)
         // Egy szelet szélessége a kerék közepe táján
         val arcHeight = 2f * PI.toFloat() * radius * 0.55f / n
@@ -199,12 +206,28 @@ fun WheelPreview(
 
             // Mutató felül (nem forog)
             val pointer = Path().apply {
-                moveTo(center.x - 13.dp.toPx(), 0f)
-                lineTo(center.x + 13.dp.toPx(), 0f)
-                lineTo(center.x, 30.dp.toPx())
+                moveTo(center.x - 15.dp.toPx(), 0f)
+                lineTo(center.x + 15.dp.toPx(), 0f)
+                lineTo(center.x, 34.dp.toPx())
                 close()
             }
-            drawPath(pointer, TextColor)
+            // Forgás közben a mutatót meglöki a pont, ami elhalad alatta, majd visszarugózik
+            var tilt = 0f
+            if (springPointer && n <= 40) {
+                val o = ((rotation % sweep) + sweep) % sweep
+                val d = sweep - o // az érkező pont távolsága a mutatótól
+                val window = minOf(sweep * 0.6f, 12f)
+                if (d < window) tilt = -28f * (1f - d / window)
+            }
+            rotate(degrees = tilt, pivot = Offset(center.x, 2.dp.toPx())) {
+                drawPath(pointer, Accent)
+                // Fekete körvonal, hogy a mutató minden színű szeleten kitűnjön
+                drawPath(
+                    path = pointer,
+                    color = Color.Black,
+                    style = Stroke(width = 2.5.dp.toPx(), join = StrokeJoin.Round)
+                )
+            }
         }
     }
 }

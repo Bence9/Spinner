@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +39,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// A kerék pörgetéseinek előzménye, sorszámozva (a legutóbbi felül)
+// A kerék pörgetéseinek előzménye, sorszámozva 1-től (a legrégebbi felül, a legfrissebb alul).
+// A title átírásával az x10 eredménylistához is használjuk.
 @Composable
-fun HistoryScreen(wheelName: String, history: List<Item>, onBack: () -> Unit) {
+fun HistoryScreen(
+    wheelName: String,
+    history: List<Item>,
+    onBack: () -> Unit,
+    title: String = "History"
+) {
+    val listState = rememberLazyListState()
+    // A legfrissebb eredményhez (a lista aljára) görget
+    LaunchedEffect(history.size) {
+        if (history.isNotEmpty()) listState.scrollToItem(history.size - 1)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -54,7 +68,7 @@ fun HistoryScreen(wheelName: String, history: List<Item>, onBack: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextColor)
             }
             Text(
-                text = "History",
+                text = title,
                 color = TextColor,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
@@ -79,12 +93,13 @@ fun HistoryScreen(wheelName: String, history: List<Item>, onBack: () -> Unit) {
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(history.asReversed()) { index, entry ->
-                    HistoryRow(number = history.size - index, item = entry)
+                itemsIndexed(history) { index, entry ->
+                    HistoryRow(number = index + 1, item = entry)
                 }
             }
         }
@@ -94,20 +109,19 @@ fun HistoryScreen(wheelName: String, history: List<Item>, onBack: () -> Unit) {
 @Composable
 fun HistoryRow(number: Int, item: Item) {
     val thumb = rememberBitmap(item.image)
+    // Átlátszó sor (nincs kártya), a háttérre kerül
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(CardColor)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "$number.",
             color = TextColor,
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.widthIn(min = 32.dp)
+            modifier = Modifier.widthIn(min = 30.dp)
         )
         Spacer(Modifier.width(8.dp))
         if (thumb != null) {
@@ -115,16 +129,19 @@ fun HistoryRow(number: Int, item: Item) {
                 bitmap = thumb.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
             )
             Spacer(Modifier.width(12.dp))
         }
-        Text(
-            text = item.text.ifBlank { "Image" },
-            color = if (item.text.isBlank()) MutedColor else TextColor,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
+        // Képes elemnél nincs felirat, csak a kép látszik
+        if (item.text.isNotBlank()) {
+            Text(
+                text = item.text,
+                color = TextColor,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }

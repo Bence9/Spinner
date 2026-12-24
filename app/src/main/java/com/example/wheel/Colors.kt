@@ -36,3 +36,16 @@ fun resolveItemTextColor(item: Item, hasImage: Boolean): Color {
         if (hasImage) Color.White else Bg
     }
 }
+
+// A kerék képernyő háttérszínei (kerekenként választható, indexszel tárolva).
+// Az első az app alap háttere.
+val BackgroundColors = listOf(
+    Color(0xFF151718), // 0: Grafit (alap)
+    Color(0xFF0F1B33), // 1: Ejkek
+    Color(0xFF2A1B4D), // 2: Mely lila
+    Color(0xFF12301F), // 3: Erdozold
+    Color(0xFF3A1426), // 4: Bordo
+    Color(0xFF0F3B3F), // 5: Sotet turkiz
+    Color(0xFF3B2A1A), // 6: Barna
+    Color(0xFF7B3FA0)  // 7: Elenk lila
+)

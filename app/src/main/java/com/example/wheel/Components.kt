@@ -41,7 +41,8 @@ fun PlayButton(
     enabled: Boolean = true,
     buttonSize: Dp = 120.dp,
     containerColor: Color = Accent,
-    spin: Boolean = false
+    spin: Boolean = false,
+    ringColor: Color = Bg
 ) {
     Button(
         onClick = onClick,
@@ -54,7 +55,7 @@ fun PlayButton(
             disabledContainerColor = containerColor,
             disabledContentColor = Bg
         ),
-        modifier = Modifier.size(buttonSize).border(4.dp, Bg, CircleShape)
+        modifier = Modifier.size(buttonSize).border(4.dp, ringColor, CircleShape)
     ) {
         if (spin) {
             SpinIcon(tint = Bg, modifier = Modifier.size(buttonSize * 0.5f))
@@ -147,22 +148,6 @@ fun HistoryIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-// Sárga kör alakú ikongomb (a kerék képernyő felső sorába)
-@Composable
-fun YellowCircleButton(enabled: Boolean, onClick: () -> Unit, content: @Composable (Color) -> Unit) {
-    val iconColor = if (enabled) Bg else Bg.copy(alpha = 0.5f)
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(if (enabled) Accent else Accent.copy(alpha = 0.35f))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        content(iconColor)
-    }
-}
-
 @Composable
 fun SectionLabel(text: String) {
     Text(
@@ -229,6 +214,48 @@ fun TextColorPicker(selected: Int, onSelect: (Int) -> Unit) {
                         shape = CircleShape
                     )
                     .clickable { onSelect(idx) }
+            )
+        }
+    }
+}
+
+// Három vonalas menü ikon, kézzel rajzolva
+@Composable
+fun MenuIcon(tint: Color, modifier: Modifier = Modifier, iconSize: Dp = 28.dp) {
+    Canvas(modifier = modifier.size(iconSize)) {
+        val w = size.width
+        val lineW = w * 0.1f
+        listOf(0.28f, 0.5f, 0.72f).forEach { y ->
+            drawLine(
+                color = tint,
+                start = Offset(w * 0.15f, w * y),
+                end = Offset(w * 0.85f, w * y),
+                strokeWidth = lineW,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+// A kerék képernyő háttérszínének választója (a szín mellett halvány keret, hogy a sötétek is látszódjanak)
+@Composable
+fun BackgroundColorPicker(selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        BackgroundColors.forEachIndexed { c, color ->
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(
+                        width = if (c == selected) 3.dp else 1.dp,
+                        color = if (c == selected) TextColor else MutedColor.copy(alpha = 0.5f),
+                        shape = CircleShape
+                    )
+                    .clickable { onSelect(c) }
             )
         }
     }

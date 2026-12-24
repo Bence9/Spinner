@@ -18,8 +18,9 @@ data class Wheel(
     val items: List<Item>,
     val preset: Boolean = false,
     val spinSeconds: Int = 4,
-    val mystery: Boolean = false
+    val mystery: Boolean = false,
+    val bgColor: Int = 0 // a kerék képernyő háttere (BackgroundColors index)
 )
 
 fun defaultWheels(): List<Wheel> =
-    listOf(Wheel("Yes / No", listOf(Item("Yes", 0), Item("No", 2)), preset = true))
+    listOf(Wheel("Yes / No", listOf(Item("Yes", 1), Item("No", 2)), preset = true))

@@ -35,6 +35,7 @@ fun wheelsToJson(wheels: List<Wheel>): JSONArray {
                 .put("preset", w.preset)
                 .put("spin", w.spinSeconds)
                 .put("mystery", w.mystery)
+                .put("bg", w.bgColor)
                 .put("items", items)
         )
     }
@@ -63,7 +64,8 @@ fun parseWheels(json: String): List<Wheel> {
             },
             preset = o.optBoolean("preset", false),
             spinSeconds = o.optInt("spin", 4),
-            mystery = o.optBoolean("mystery", false)
+            mystery = o.optBoolean("mystery", false),
+            bgColor = o.optInt("bg", 0)
         )
     }
 }
@@ -73,11 +75,20 @@ fun saveWheels(context: Context, wheels: List<Wheel>) {
         .edit { putString(PREFS_KEY, wheelsToJson(wheels).toString()) }
 }
 
+// A régi mentésekben a Yes / No kerék "Yes" eleme lime volt, mostantól kék
+private fun migrateWheel(w: Wheel): Wheel {
+    val first = w.items.firstOrNull()
+    if (w.preset && first != null && first.text == "Yes" && first.color == 0) {
+        return w.copy(items = listOf(first.copy(color = 1)) + w.items.drop(1))
+    }
+    return w
+}
+
 fun loadWheels(context: Context): List<Wheel> {
     val json = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         .getString(PREFS_KEY, null) ?: return defaultWheels()
     return try {
-        parseWheels(json)
+        parseWheels(json).map { migrateWheel(it) }
     } catch (e: Exception) {
         Log.w("Wheel", "Could not load wheels", e)
         defaultWheels()
