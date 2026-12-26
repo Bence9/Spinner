@@ -98,8 +98,9 @@ fun NewWheelScreen(
                 if (editIndex in items.indices) {
                     items[editIndex] = it
                 } else {
-                    items.add(it)
-                    ids.add(idCounter.longValue++)
+                    // Az új elem a lista elejére kerül
+                    items.add(0, it)
+                    ids.add(0, idCounter.longValue++)
                 }
                 adding = false
             }

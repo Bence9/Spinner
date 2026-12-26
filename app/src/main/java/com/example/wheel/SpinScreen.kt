@@ -8,13 +8,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -107,55 +106,65 @@ fun SpinScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(bgColor)) {
         Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            // A kerék pontosan a terület közepén van, a név a kerék fölötti sáv aljára igazodik
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val wheelOffsetY = 30.dp
+                val wheelSize = minOf(maxWidth, maxHeight)
+                val spaceAboveWheel = (maxHeight - wheelSize) / 2 + wheelOffsetY
+
+                // Kerék, a közepén a gombbal
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = wheelOffsetY)
+                        .size(wheelSize),
+                    contentAlignment = Alignment.Center
                 ) {
-                    IconButton(onClick = onBack, enabled = !spinning) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextColor)
-                    }
+                    WheelPreview(
+                        items = wheel.items,
+                        modifier = Modifier.fillMaxSize(),
+                        rotation = rotation.value,
+                        mystery = wheel.mystery,
+                        hub = false,
+                        springPointer = spinning,
+                        edgeMargin = 6.dp
+                    )
+                    PlayButton(
+                        enabled = !spinning,
+                        spin = true,
+                        ringColor = bgColor,
+                        onClick = { startSpin(false) }
+                    )
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                // A kerék neve: a kerék fölötti sáv alján, állandó távolságra a keréktől
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(spaceAboveWheel),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
-                    // A kerék neve a kerék fölött
                     Text(
                         text = wheel.name,
                         color = TextColor,
-                        fontSize = 30.sp,
+                        fontSize = 40.sp, // betűméret
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        // bottom: a név és a kerék közti távolság
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 70.dp)
                     )
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        WheelPreview(
-                            items = wheel.items,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                            rotation = rotation.value,
-                            mystery = wheel.mystery,
-                            hub = false,
-                            springPointer = spinning,
-                            edgeMargin = 6.dp
-                        )
-                        PlayButton(
-                            enabled = !spinning,
-                            spin = true,
-                            ringColor = bgColor,
-                            onClick = { startSpin(false) }
-                        )
-                    }
                 }
+            }
+
+            // Vissza nyíl bal fent
+            IconButton(
+                onClick = onBack,
+                enabled = !spinning,
+                modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 20.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextColor)
             }
 
             if (!spinning) {
@@ -232,6 +241,7 @@ fun SpinScreen(
     }
 }
 
+// Képes nyertesnél a kép körüli rész áttetsző, így látszik, hogy még az appban vagyunk
 @Composable
 fun WinnerScreen(winner: Item, onDismiss: () -> Unit) {
     val img = rememberBitmap(winner.image, 1600)
@@ -241,7 +251,7 @@ fun WinnerScreen(winner: Item, onDismiss: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (hasImage) Color.Black else ItemColors[winner.color % ItemColors.size])
+            .background(if (hasImage) Color.Black.copy(alpha = 0.72f) else ItemColors[winner.color % ItemColors.size])
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
