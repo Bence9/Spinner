@@ -4,14 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -92,14 +94,14 @@ fun HistoryScreen(
                 )
             }
         } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                itemsIndexed(history) { index, entry ->
-                    HistoryRow(number = index + 1, item = entry)
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // A sorok magassága úgy van méretezve, hogy pontosan 10 férjen ki a képernyőre
+                // (a 10-es szám átírásával állítható, hány sor látszódjon egyszerre)
+                val rowHeight = maxHeight / 10
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    itemsIndexed(history) { index, entry ->
+                        HistoryRow(number = index + 1, item = entry, rowHeight = rowHeight)
+                    }
                 }
             }
         }
@@ -107,21 +109,24 @@ fun HistoryScreen(
 }
 
 @Composable
-fun HistoryRow(number: Int, item: Item) {
+fun HistoryRow(number: Int, item: Item, rowHeight: Dp) {
     val thumb = rememberBitmap(item.image)
+    // A betűméret és a kép a sor magasságához igazodik
+    val textSize = (rowHeight.value * 0.38f).coerceIn(14f, 30f).sp
     // Átlátszó sor (nincs kártya), a háttérre kerül
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .height(rowHeight)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "$number.",
             color = TextColor,
-            fontSize = 16.sp,
+            fontSize = textSize,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.widthIn(min = 30.dp)
+            modifier = Modifier.widthIn(min = rowHeight * 0.8f)
         )
         Spacer(Modifier.width(8.dp))
         if (thumb != null) {
@@ -129,7 +134,7 @@ fun HistoryRow(number: Int, item: Item) {
                 bitmap = thumb.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.size(rowHeight * 0.78f).clip(RoundedCornerShape(10.dp))
             )
             Spacer(Modifier.width(12.dp))
         }
@@ -138,8 +143,10 @@ fun HistoryRow(number: Int, item: Item) {
             Text(
                 text = item.text,
                 color = TextColor,
-                fontSize = 16.sp,
+                fontSize = textSize,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         }
